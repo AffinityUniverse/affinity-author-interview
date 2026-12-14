@@ -1,0 +1,9 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "affinity-author-interview",
+  "functions": {
+    "author-interview": {
+      "verify_jwt": false
+    }
+  }
+}

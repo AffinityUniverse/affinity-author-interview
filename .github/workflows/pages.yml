@@ -1,0 +1,119 @@
+name: Deploy author interview to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: read
+    env:
+      # Only browser-safe configuration belongs in VITE_ variables.
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || vars.VITE_SUPABASE_ANON_KEY }}
+      VITE_INTERVIEW_API_URL: ${{ vars.VITE_INTERVIEW_API_URL }}
+      VITE_BASE_PATH: ${{ vars.VITE_BASE_PATH || '/affinity-author-interview/' }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - name: Validate public build configuration
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          function fail(message) {
+            console.error(message);
+            process.exit(1);
+          }
+          const projectUrl = process.env.VITE_SUPABASE_URL?.trim();
+          const publicKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
+          if (!projectUrl || !publicKey) {
+            fail('Set repository variables VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY before deploying.');
+          }
+          for (const [name, value] of [
+            ['VITE_SUPABASE_URL', projectUrl],
+            ['VITE_INTERVIEW_API_URL', process.env.VITE_INTERVIEW_API_URL?.trim()],
+          ]) {
+            if (!value) continue;
+            try {
+              const url = new URL(value);
+              if (url.protocol !== 'https:' || url.username || url.password) throw new Error();
+            } catch {
+              fail(`${name} must be an HTTPS URL without embedded credentials.`);
+            }
+          }
+          if (publicKey.startsWith('sb_secret_')) {
+            fail('A Supabase secret key cannot be included in the frontend. Use a publishable key.');
+          }
+          if (!publicKey.startsWith('sb_publishable_')) {
+            let role;
+            try {
+              role = JSON.parse(Buffer.from(publicKey.split('.')[1], 'base64url').toString('utf8')).role;
+            } catch {
+              fail('Use a Supabase publishable key or a legacy anon key.');
+            }
+            if (role !== 'anon') fail('Only a publishable key or legacy anon key is allowed in the frontend.');
+          }
+          const base = process.env.VITE_BASE_PATH ?? '';
+          if (!base.startsWith('/') || !base.endsWith('/') || /[?#\s]/.test(base)) {
+            fail('VITE_BASE_PATH must be an absolute path ending with /, such as /affinity-author-interview/.');
+          }
+          NODE
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test client and database contracts
+        run: npm test
+
+      - name: Build static application
+        run: npm run build
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: dist
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
