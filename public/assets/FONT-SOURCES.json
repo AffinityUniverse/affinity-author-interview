@@ -54,5 +54,21 @@
     "path": "/assets/NotoSansKR-OFL.txt",
     "bytes": 4388,
     "processing": "Original official license"
+  },
+  {
+    "family": "Cinzel",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/cinzel/Cinzel%5Bwght%5D.ttf",
+    "upstreamGitBlob": "d218a0b9c8879fd5a708872cc0ef357e507b35ca",
+    "path": "/assets/Cinzel-Variable.woff2",
+    "bytes": 47852,
+    "processing": "Full glyph set and weight axis 400–900 retained; lossless WOFF2 compression of official TTF"
+  },
+  {
+    "family": "Cinzel",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/cinzel/OFL.txt",
+    "upstreamGitBlob": "afdfd1412be934fe7cc40a5a2c5e06e354c44dcf",
+    "path": "/assets/Cinzel-OFL.txt",
+    "bytes": 4383,
+    "processing": "Original official license"
   }
 ]
