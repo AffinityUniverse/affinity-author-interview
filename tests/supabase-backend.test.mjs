@@ -132,7 +132,7 @@ async function fixture(t) {
   const db = new PGlite();
   t.after(() => db.close());
   await db.exec("CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS; GRANT USAGE ON SCHEMA public TO service_role, anon, authenticated;");
-  sharedMigration ??= await readFile(join(root, "supabase/migrations/20261214055509_author_interview_backend.sql"), "utf8");
+  sharedMigration ??= await readFile(join(root, "supabase/migrations/20261214061747_author_interview_backend.sql"), "utf8");
   await db.exec(sharedMigration);
   await db.query("INSERT INTO public.af_author_interview_config(singleton,allowed_admin_emails,allowed_origins,app_url) VALUES(true,$1::text[],$2::text[],$3)", [[emailA, emailB], [ORIGIN], APP_URL]);
   await db.exec("SET ROLE service_role");

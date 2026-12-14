@@ -2,7 +2,7 @@
 
 관리자가 작가명·저서명·인터뷰 유형을 등록하면 전용 링크를 만들고, 작가는 그 링크에서 답변과 사진을 저장하고 제출하는 웹앱입니다. GitHub Pages에 정적 화면을 배포하고 Supabase에서 인증·인터뷰 데이터·사진을 처리합니다.
 
-배포 대상은 `AffinityUniverse/affinity-author-interview`입니다. 아래 주소는 배포 후 사용할 예정 주소이며, 실제 공개 여부는 GitHub Actions 배포 결과와 운영 확인으로 판단합니다.
+저장소는 [`AffinityUniverse/affinity-author-interview`](https://github.com/AffinityUniverse/affinity-author-interview)입니다. GitHub Pages 배포가 완료되어 [공개 화면](https://affinityuniverse.github.io/affinity-author-interview/)에서 HTTP 200 응답을 확인했습니다. Supabase 연결과 실제 저장·업로드 검증은 아래 검증 상태에서 별도로 기록합니다.
 
 - 관리자: `https://affinityuniverse.github.io/affinity-author-interview/#/admin`
 - 작가: `https://affinityuniverse.github.io/affinity-author-interview/#/i/<전용 토큰>`
@@ -79,6 +79,7 @@ VITE_BASE_PATH=/affinity-author-interview/
 | `VITE_SUPABASE_URL` | 사용할 Supabase 프로젝트 URL |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase 공개용 publishable 키. 기존 프로젝트의 anon 키는 `VITE_SUPABASE_ANON_KEY`로도 지원 |
 | `VITE_INTERVIEW_API_URL` | 선택. Edge Function의 루트 URL. 기본값은 `<VITE_SUPABASE_URL>/functions/v1/author-interview` |
+| `VITE_AUTH_RECOVERY_ENABLED` | 선택. 기본값 `false`. Auth 복귀 주소와 이메일 설정을 확인한 뒤 `true`로 빌드하면 비밀번호 재설정 메일 기능 활성화 |
 | `VITE_BASE_PATH` | 선택. 정적 사이트 기본 경로. 기본값은 `/affinity-author-interview/` |
 
 `VITE_`로 시작하는 값은 브라우저 번들에 포함됩니다. Supabase `service_role`, `sb_secret_...`, 관리자 비밀번호를 넣지 않습니다.
@@ -97,7 +98,13 @@ npm run preview
 
 2026-12-14 기준으로 `npm run typecheck`, `npm test` 19개, `npm run build`가 통과했습니다. 테스트는 클라이언트 요청·인증·해시 경로 계약 10개와 PGlite의 실제 Postgres 엔진에서 실행한 마이그레이션·권한·경합·일회용 설정 토큰 검증 9개로 구성합니다. 각각 `npm run test:client`, `npm run test:backend`로 실행할 수 있습니다.
 
-이 결과는 로컬 코드 검증입니다. GitHub Pages 배포와 실제 Supabase 인증·저장·사진 업로드 왕복, 운영 주소의 브라우저 확인은 별도로 진행해야 합니다. 배포 완료는 [배포 후 확인 절차](docs/DEPLOYMENT.md#7-배포-후-실제-확인)의 결과로 판단합니다.
+같은 날 커밋 [`4ede737c9734ea5c1c33d43c6b85171661d981e4`](https://github.com/AffinityUniverse/affinity-author-interview/commit/4ede737c9734ea5c1c33d43c6b85171661d981e4)의 [GitHub Actions 실행 49225018962](https://github.com/AffinityUniverse/affinity-author-interview/actions/runs/49225018962)에서 원격 형식 검사·19개 테스트·빌드와 Pages 배포가 모두 성공했습니다. 공개 페이지, Poppins 4종, Noto Sans KR 1종, 공식 로고의 HTTP 200 응답을 확인했고 배포된 폰트·로고 파일의 해시가 소스와 일치했습니다. 배포 CSS와 390px 브라우저 화면에서 제목 24px·소제목 18px·본문 14px를 확인했으며 가로 넘침이 없었습니다.
+
+Supabase 마이그레이션 `20261214061747`이 적용되었고 Edge Function `author-interview` v1은 ACTIVE 상태입니다. 세션 API의 HTTP 200·허용 origin 응답, 테이블·RPC 접근 제한, 비공개 사진 버킷을 확인했습니다. 어린이·성인 인터뷰 각각 22개, 총 44개 실제 HTTP 검증에서 저장·재조회·충돌 처리·사진 업로드와 다운로드·제출 및 편집 잠금·잘못된 접근 차단이 모두 통과했습니다.
+
+브라우저에서는 성인 답변 입력 후 임시저장·새로고침 유지, 어린이 제출 완료·읽기 전용·사진 2장 표시, 사진 안내 원문 일치를 확인했습니다. 관리자의 `magiclink` 실제 로그인, 대시보드, 신규 인터뷰 등록과 전용 링크 자동 생성도 확인했습니다. 제출 답변·사진 열람, 수정 허용, 보관 시 작가 접근 차단과 관리자 사진 열람, 복원 후 기존 답변 유지·재편집까지 검증했습니다. 합성 테스트 기록 3개와 사진을 정리했으며, 해당 인터뷰·사진 메타데이터·Storage 객체의 잔여 수가 모두 0임을 확인했습니다.
+
+비밀번호 재설정 메일 기능은 현재 활성화하지 않아 요청 버튼과 메일 요청을 사용할 수 없습니다. 복귀 URL을 등록한 뒤 `VITE_AUTH_RECOVERY_ENABLED=true`로 다시 배포하면 활성화됩니다. 일반 로그인·초대·`magiclink`는 사용할 수 있습니다. 세부 결과와 활성화 절차는 [배포 안내](docs/DEPLOYMENT.md)를 참고합니다.
 
 ## 업데이트
 

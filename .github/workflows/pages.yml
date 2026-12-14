@@ -24,6 +24,7 @@ jobs:
       VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
       VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || vars.VITE_SUPABASE_ANON_KEY }}
       VITE_INTERVIEW_API_URL: ${{ vars.VITE_INTERVIEW_API_URL }}
+      VITE_AUTH_RECOVERY_ENABLED: ${{ vars.VITE_AUTH_RECOVERY_ENABLED || 'false' }}
       VITE_BASE_PATH: ${{ vars.VITE_BASE_PATH || '/affinity-author-interview/' }}
     steps:
       - name: Check out source

@@ -17,7 +17,7 @@
 | API 루트 | `https://YOUR_PROJECT_REF.supabase.co/functions/v1/author-interview/api/` |
 | 사진 버킷 | `af-author-interview-photos` — private |
 
-위 주소는 설정 목표입니다. 실제 배포 주소는 GitHub Actions의 `github-pages` 환경에 표시된 결과를 확인합니다.
+Pages 기본 주소는 2026-12-14 배포 후 HTTP 200 응답을 확인했습니다. API 루트의 `YOUR_PROJECT_REF`는 운영 대상 Supabase 프로젝트로 바꿔야 하는 자리표시자입니다. 배포별 결과는 GitHub Actions의 `github-pages` 환경과 아래 확인 기록을 함께 확인합니다.
 
 정적 화면은 공개 주소로 제공하고, 관리자 계정과 인터뷰 데이터 접근은 Supabase가 검증합니다. Supabase 프로젝트의 관리 권한과 GitHub 저장소의 생성·Pages 설정 권한이 필요합니다.
 
@@ -27,7 +27,7 @@
 
 적용할 초기 마이그레이션:
 
-`supabase/migrations/20261214055509_author_interview_backend.sql`
+`supabase/migrations/20261214061747_author_interview_backend.sql`
 
 이 파일은 다음 전용 테이블과 관련 RPC를 만듭니다.
 
@@ -107,6 +107,7 @@ npx supabase@3.6.0 functions deploy author-interview --remote=YOUR_PROJECT_REF -
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | 예 | 해당 프로젝트의 공개용 publishable 키 |
 | `VITE_SUPABASE_ANON_KEY` | 대체값 | 기존 anon 키를 쓰는 프로젝트만 사용. publishable 키가 있으면 해당 값이 우선 |
 | `VITE_INTERVIEW_API_URL` | 선택 | 기본값과 다른 경우 함수 루트 URL. 예: `https://YOUR_PROJECT_REF.supabase.co/functions/v1/author-interview` |
+| `VITE_AUTH_RECOVERY_ENABLED` | 선택 | 기본값 `false`. Auth 복귀 URL·이메일 설정 확인 후 `true`로 재배포하면 비밀번호 재설정 메일 기능 활성화 |
 | `VITE_BASE_PATH` | 선택 | 기본값 `/affinity-author-interview/` |
 
 변수를 바꾼 뒤에는 새 빌드·배포가 필요합니다. `VITE_` 변수는 빌드 때 브라우저 자바스크립트에 포함됩니다. 워크플로는 누락된 공개 설정, `sb_secret_` 키, `anon`이 아닌 JWT가 입력되면 빌드를 중단합니다.
@@ -216,17 +217,72 @@ try {
 
 초기 설정을 마치면 `#/admin`에서 이메일·비밀번호로 로그인합니다. 초대 링크는 `#/auth?token_hash=...&type=invite`, 기존 계정 링크는 `type=magiclink`로 열립니다. 앱이 Supabase에서 토큰을 검증한 뒤 관리자 서버 권한을 확인합니다.
 
-비밀번호 재설정 기능을 사용할 때는 Supabase Auth의 Redirect URLs에 다음 앱 복귀 주소를 추가합니다.
+비밀번호 재설정 메일 기능은 현재 활성화하지 않았습니다. `VITE_AUTH_RECOVERY_ENABLED`는 기본값이 `false`이며, 정확히 `true`로 빌드할 때만 로그인 화면의 재설정 버튼과 메일 요청이 활성화됩니다. 일반 로그인·초대·`magiclink`에는 이 설정이 영향을 주지 않습니다.
+
+활성화하려면 다음 순서로 설정합니다.
+
+1. Supabase Auth의 Redirect URLs에 아래 앱 복귀 주소를 추가합니다.
+2. 해당 프로젝트의 이메일 발송 설정과 제한을 확인합니다.
+3. GitHub 저장소의 Settings → Secrets and variables → Actions → Variables에서 `VITE_AUTH_RECOVERY_ENABLED`를 `true`로 설정합니다.
+4. Pages 워크플로를 다시 실행하여 새 설정으로 빌드·배포합니다.
+5. 관리자가 로그인 화면에서 직접 재설정 메일을 요청하고, 메일 링크의 앱 복귀와 비밀번호 변경을 확인합니다.
 
 `https://affinityuniverse.github.io/affinity-author-interview/?auth=recovery`
 
-기존 프로젝트가 다른 앱에서도 사용 중이면 기존 Site URL·Redirect URLs를 보존하고 이 앱에 필요한 복귀 주소만 추가합니다. 비밀번호 재설정 이메일은 사용자가 재설정을 요청했을 때 발송됩니다. 해당 프로젝트의 이메일 발송 설정과 제한을 확인합니다.
+2026-12-14 확인 시점에는 이 복귀 주소를 아직 등록하지 않아 메일 복구 기능을 비활성 상태로 유지합니다. 다시 끄려면 Repository Variable을 `false`로 바꾸고 Pages를 재배포합니다.
+
+기존 프로젝트가 다른 앱에서도 사용 중이면 기존 Site URL·Redirect URLs를 보존하고 이 앱에 필요한 복귀 주소만 추가합니다. 비밀번호 재설정 이메일은 기능을 활성화한 상태에서 사용자가 재설정을 요청했을 때 발송됩니다.
 
 초기 설정 링크 방식은 앱이 `token_hash`를 직접 검증하므로 기존 계정 비밀번호나 공유 프로젝트의 이메일 템플릿을 변경할 필요가 없습니다.
 
 ## 7. 배포 후 실제 확인
 
-2026-12-14의 로컬 확인 결과는 `npm run typecheck`, `npm test` 19개(클라이언트 10개·PGlite Postgres 9개), `npm run build` 통과입니다. Edge Function은 Deno 2.9.9로 형식 검사를 통과했습니다. 실제 Supabase 서비스 왕복과 Pages 운영 주소의 브라우저 확인은 이 로컬 결과에 포함되지 않습니다. 당시 대상 프로젝트의 DB 연결 지연과 Auth 오류로 운영 배포와 전체 흐름 검증은 완료하지 못했습니다.
+2026-12-14의 로컬 확인 결과는 `npm run typecheck`, `npm test` 19개(클라이언트 10개·PGlite Postgres 9개), `npm run build` 통과입니다. Edge Function은 Deno 2.9.9로 형식 검사를 통과했습니다.
+
+### Pages 배포 확인 기록 · 2026-12-14
+
+| 확인 항목 | 결과 |
+|---|---|
+| 배포 소스 | `main`의 커밋 [`4ede737c9734ea5c1c33d43c6b85171661d981e4`](https://github.com/AffinityUniverse/affinity-author-interview/commit/4ede737c9734ea5c1c33d43c6b85171661d981e4) |
+| 원격 CI·배포 | [Actions 실행 49225018962](https://github.com/AffinityUniverse/affinity-author-interview/actions/runs/49225018962)의 형식 검사·19개 테스트·빌드·Pages 배포 성공 |
+| 공개 주소 | [GitHub Pages 화면](https://affinityuniverse.github.io/affinity-author-interview/) HTTP 200 |
+| 폰트·로고 | Poppins 4종·Noto Sans KR 1종·공식 로고 HTTP 200, 배포 파일과 소스의 해시 일치 |
+| 배포 CSS | `font-size` 값이 24px/18px/14px로 구성됨 |
+| 390px 브라우저 | 가로 넘침 없음, 제목 24px·소제목 18px·본문 14px 확인 |
+
+### Supabase 배포 확인 기록 · 2026-12-14
+
+| 확인 항목 | 결과 |
+|---|---|
+| 원격 마이그레이션 | version `20261214061747`, name `author_interview_backend` 적용 성공. 로컬 파일명도 이 원격 이력에 맞춤 |
+| Edge Function | `author-interview` v1, ACTIVE |
+| 세션 API | `GET /api/session` HTTP 200, 설정한 origin에 대한 CORS 응답 확인 |
+| 전용 테이블 4개 | RLS 활성화, `anon`·`authenticated`의 직접 접근 권한 없음 |
+| RPC 13개 | `SECURITY INVOKER`, `anon`·`authenticated`의 실행 권한 없음 |
+| 사진 버킷 | `af-author-interview-photos` private, 10MB 제한, JPEG·PNG·WEBP 허용 |
+| 관리자 인증 | `POST /api/setup`, `mode: magiclink` 요청 HTTP 200, 발급한 링크로 실제 로그인 성공 |
+
+### 실제 서비스·브라우저 확인 기록 · 2026-12-14
+
+어린이·성인 인터뷰 각각 22개, 총 44개 실제 HTTP 검증이 모두 통과했습니다.
+
+| 확인 범위 | 결과 |
+|---|---|
+| 답변 저장 | 저장 후 재조회 일치, 이전 revision의 저장 요청 409 |
+| 제출 전 필수 항목 | 답변 또는 사진이 빠진 제출 요청 422 |
+| 사진 | 1장·2장 업로드, 원본 바이트 다운로드, 3번째 사진 차단, 삭제 후 재업로드 통과 |
+| 최종 제출 | 최종 제출 성공 후 답변·사진 변경 차단 |
+| 접근 제한 | 잘못된 작가 토큰과 익명 관리자 요청 차단 |
+| 성인 작성 브라우저 | 1번 답변 실제 입력 → 임시저장 → 새로고침 후 입력 내용 유지 |
+| 어린이 제출 브라우저 | 제출 완료·읽기 전용 표시, 64×64 테스트 사진 2장 렌더링 확인 |
+| 안내·모바일 | 요청한 사진 안내 원문 일치, 390px에서 24px/18px/14px와 가로 넘침 없음 확인 |
+| 관리자 브라우저 | 실제 로그인 후 대시보드, 신규 인터뷰 등록, 전용 링크 자동 생성 확인 |
+| 관리자 제출 상세 | 제출한 답변 8개·사진 1장 열람, 64×64 테스트 사진 표시 확인 |
+| 수정 허용 | 제출 상태에서 수정 허용 후 `draft`로 전환 |
+| 보관 | `archived`로 전환, 작가 링크 차단 안내, 관리자의 서명 URL 사진 열람 확인 |
+| 복원 | 작가 화면의 8개 답변을 다시 편집할 수 있고 기존 답변이 유지됨 |
+
+합성 테스트 기록 3개와 사진을 정리했으며, 해당 인터뷰·사진 메타데이터·Storage 객체의 잔여 수가 모두 0임을 확인했습니다. 비밀번호 재설정 복귀 주소는 아직 등록하지 않아 메일 요청 기능을 비활성 상태로 유지하며, 향후 활성화 시 §6의 이메일 복귀 흐름을 별도로 확인합니다.
 
 Edge Function 형식 검사는 `npm ci` 이후 다음 명령으로 다시 실행할 수 있습니다.
 

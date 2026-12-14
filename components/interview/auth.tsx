@@ -6,6 +6,8 @@ import { authErrorMessage, getSupabase, isAuthConfigured } from "@/lib/client/au
 import { appUrl, authRedirectUrl, navigate } from "@/lib/client/navigation";
 import "@/app/auth.css";
 
+const authRecoveryEnabled = import.meta.env.VITE_AUTH_RECOVERY_ENABLED === "true";
+
 export function LoginPanel({ accessDenied = false, error: pageError = "" }: { accessDenied?: boolean; error?: string }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -16,6 +18,11 @@ export function LoginPanel({ accessDenied = false, error: pageError = "" }: { ac
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
+    if (mode === "reset" && !authRecoveryEnabled) {
+      setMode("login");
+      setError("비밀번호 재설정은 운영 담당자에게 문의해주세요.");
+      return;
+    }
     const client = getSupabase();
     if (!client) { setError("관리자 로그인 연결 설정이 필요합니다. 운영 담당자에게 문의해주세요."); return; }
     setBusy(true); setError(""); setMessage("");
@@ -49,7 +56,7 @@ export function LoginPanel({ accessDenied = false, error: pageError = "" }: { ac
         <div className="field"><label htmlFor="admin-email">이메일</label><input id="admin-email" className="input" type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" placeholder="관리자 이메일을 입력해주세요" required disabled={busy || !isAuthConfigured} /></div>
         {mode === "login" && <div className="field"><label htmlFor="admin-password">비밀번호</label><input id="admin-password" className="input" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" placeholder="비밀번호를 입력해주세요" required disabled={busy || !isAuthConfigured} /></div>}
         <button type="submit" className="btn btn-primary btn-wide" disabled={busy || !isAuthConfigured}>{busy ? <LoaderCircle size={18} className="spin" /> : mode === "reset" ? <Mail size={18} /> : <ShieldCheck size={18} />}{mode === "reset" ? "재설정 안내 받기" : "로그인"}</button>
-        <button type="button" className="text-link auth-mode" disabled={busy} onClick={() => { setMode(mode === "login" ? "reset" : "login"); setError(""); setMessage(""); }}>{mode === "login" ? "비밀번호를 잊으셨나요?" : "로그인으로 돌아가기"}</button>
+        {authRecoveryEnabled && <button type="button" className="text-link auth-mode" disabled={busy} onClick={() => { setMode(mode === "login" ? "reset" : "login"); setError(""); setMessage(""); }}>{mode === "login" ? "비밀번호를 잊으셨나요?" : "로그인으로 돌아가기"}</button>}
       </form>}
     <span className="hint">작가님은 전달받은 전용 인터뷰 링크로 접속해주세요.</span>
   </div>;
