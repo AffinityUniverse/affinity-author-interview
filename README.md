@@ -120,7 +120,7 @@ Supabase 마이그레이션 `20261214061747`이 적용되었고 Edge Function `a
 | 섹션 제목·소제목·질문 | 18px |
 | 본문·답변·버튼·입력란·일반 라벨·안내·메타데이터 | 14px |
 
-이 규격은 모바일에도 동일하게 적용합니다. 좌측 상단 브랜드 타이틀은 Cinzel 700을 사용합니다. 그 외 영문·숫자는 Poppins 400/500/600/700, 한글은 Noto Sans KR 가변 폰트를 사용합니다. 공식 Google Fonts 원본의 전체 글리프를 유지한 WOFF2 파일을 자체 제공합니다.
+이 규격은 모바일에도 동일하게 적용합니다. 좌측 상단 브랜드 타이틀은 Cinzel 400(Regular)을 사용합니다. 그 외 영문·숫자는 Poppins 400/500/600/700, 한글은 Noto Sans KR 가변 폰트를 사용합니다. 공식 Google Fonts 원본의 전체 글리프를 유지한 WOFF2 파일을 자체 제공합니다.
 
 - [Cinzel 라이선스](public/assets/Cinzel-OFL.txt): SIL Open Font License 1.1.
 - [Poppins 라이선스](public/assets/Poppins-OFL.txt): SIL Open Font License 1.1.
