@@ -133,3 +133,7 @@ Supabase 마이그레이션 `20261214061747`이 적용되었고 Edge Function `a
 - [성인 인터뷰 원문](https://docs.google.com/document/d/1Zn4Anuj49SluFq4Qfw-arK-AjdmTwyjZllovhuPEZ1w/edit). 첫 번째 탭의 9문항을 사용합니다. 두 번째 탭의 어린이 양식은 별도 유형으로 취급합니다.
 - [공식 Affinity Universe 로고](https://cdn.imweb.me/upload/S20220201005ab0a1d8606/e1d613b2a7c80.png).
 - [Google Fonts Cinzel](https://github.com/google/fonts/tree/main/ofl/cinzel), [Google Fonts Poppins](https://github.com/google/fonts/tree/main/ofl/poppins), [Google Fonts Noto Sans KR](https://github.com/google/fonts/tree/main/ofl/notosanskr).
+
+## Gmail 제출 알림
+
+[독립 Gmail 알림 설치 및 운영 안내](docs/MAIL_NOTIFICATIONS.md). 최종 제출 시 비공개 발송 대기열에 기록하고, 최초 Google 권한 승인 및 설치 이후 Google Apps Script에서 5분 간격으로 확인합니다. 발신·수신 계정과 연결 상태는 관리자 페이지의 메일 알림 설정에서 확인합니다.

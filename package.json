@@ -13,7 +13,7 @@
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
     "test:client": "node --test tests/client.test.mjs",
-    "test": "node --test tests/client.test.mjs tests/supabase-backend.test.mjs",
+    "test": "node --test tests/client.test.mjs tests/supabase-backend.test.mjs tests/email-mailer.test.mjs",
     "test:backend": "node --test tests/supabase-backend.test.mjs"
   },
   "dependencies": {

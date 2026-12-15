@@ -6,7 +6,8 @@ import { getQuestions, PHOTO_NOTE } from '@/lib/templates';
 import '@/app/admin.css';
 import { apiRequest as api } from '@/lib/client/api';
 import { appUrl } from '@/lib/client/navigation';
-import { getSupabase } from '@/lib/client/auth';
+import { getSupabase, supabaseUrl } from '@/lib/client/auth';
+import mailScript from '@/scripts/google-apps-script/Code.gs?raw';
 import { LoginPanel } from './auth';
 
 type Session = { authenticated: boolean; user?: { name: string; email: string }; preview?: boolean; accessDenied?: boolean };
@@ -35,6 +36,7 @@ export default function AdminDashboard() {
   const [items, setItems] = useState<Interview[]>([]); const [loading, setLoading] = useState(true); const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(''); const [tab, setTab] = useState<'interviews' | 'templates' | 'archive'>('interviews');
   const [status, setStatus] = useState<StatusFilter>('all'); const [type, setType] = useState<'all' | InterviewType>('all'); const [search, setSearch] = useState('');
+  const [showMailSetup, setShowMailSetup] = useState(false);
   const [showCreate, setShowCreate] = useState(false); const [created, setCreated] = useState<Interview | null>(null); const [detail, setDetail] = useState<Interview | null>(null); const [toast, setToast] = useState('');
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const notify = useCallback((message: string) => { setToast(message); if (toastTimer.current) clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToast(''), 3600); }, []);
@@ -49,7 +51,7 @@ export default function AdminDashboard() {
   function update(i: Interview) { setItems(current => current.map(x => x.id === i.id ? i : x)); setDetail(i); }
   function selectTab(t: typeof tab) { setTab(t); setStatus('all'); setSearch(''); setType('all'); }
   return <><BrandHeader><div className="header-chip"><ShieldCheck size={16}/><span>관리자<span className="mobile-hide"> 페이지</span></span></div></BrandHeader><main className="page-container"><section className="main-panel admin-panel">
-    <div className="admin-title-row"><div><div className="admin-eyebrow">AUTHOR INTERVIEW</div><h1>작가 인터뷰</h1><p className="admin-description">한 권의 책, 그 안에 담긴 작가의 이야기를 모아보세요.</p></div>{session?.authenticated && <button className="btn btn-primary create-main" onClick={() => setShowCreate(true)}><Plus size={19}/>새 인터뷰 등록</button>}</div>
+    <div className="admin-title-row"><div><div className="admin-eyebrow">AUTHOR INTERVIEW</div><h1>작가 인터뷰</h1><p className="admin-description">한 권의 책, 그 안에 담긴 작가의 이야기를 모아보세요.</p></div>{session?.authenticated && <div className="admin-top-actions">{session.user?.email === "affinityuniverse@gmail.com" && <button className="btn" onClick={() => setShowMailSetup(true)}>메일 알림 설정</button>}<button className="btn btn-primary create-main" onClick={() => setShowCreate(true)}><Plus size={19}/>새 인터뷰 등록</button></div>}</div>
     {loading && !session ? <div className="loading-inline"><LoaderCircle className="spin" size={21}/>관리자 화면을 불러오고 있습니다.</div> : session?.authenticated ? <>
       <nav className="admin-nav" aria-label="관리 메뉴"><div className="admin-nav-main"><button className={tab === 'interviews' ? 'active' : ''} onClick={() => selectTab('interviews')}><ClipboardList size={17}/>인터뷰 관리</button><button className={tab === 'templates' ? 'active' : ''} onClick={() => selectTab('templates')}><FileText size={17}/>인터뷰 양식</button></div><button className={`archive-tab ${tab === 'archive' ? 'active' : ''}`} onClick={() => selectTab('archive')}><Archive size={16}/>보관함</button></nav>
       {tab === 'templates' ? <TemplatePanel/> : <>
@@ -64,6 +66,7 @@ export default function AdminDashboard() {
       <div className="admin-account"><span><ShieldCheck size={15}/>관리자 전용 화면 <span className="account-name">{session.user?.name || session.user?.email}</span></span><button type="button" className="auth-signout" onClick={async () => { const client = getSupabase(); const result = await client?.auth.signOut({ scope: 'local' }); if (result?.error) notify('로그아웃하지 못했습니다. 잠시 후 다시 시도해주세요.'); }}><LogOut size={15}/>로그아웃</button></div>
     </> : <LoginPanel accessDenied={session?.accessDenied} error={error}/>}
   </section></main><PageFooter/>
+  {showMailSetup && <MailSetupModal onClose={() => setShowMailSetup(false)}/>}
   {showCreate && <CreateModal onClose={() => setShowCreate(false)} onCreated={i => { setItems(current => [i, ...current]); setShowCreate(false); setCreated(i); setTab('interviews'); setStatus('all'); setSearch(''); setType('all'); }}/>}
   {created && <ShareModal interview={created} onClose={() => setCreated(null)} onCopy={() => void copy(created)}/>}
   {detail && <DetailModal initial={detail} onClose={() => setDetail(null)} onUpdate={update} onCopy={() => void copy(detail)} notify={notify}/>}
@@ -113,4 +116,66 @@ function DetailModal({ initial, onClose, onUpdate, onCopy, notify }: { initial: 
   }
   function download() { const text = ['어피니티 유니버스 그림책 작가 출간 인터뷰', `${item.authorName} 작가님 / 《${item.bookTitle}》`, `${TYPE[item.type]} 인터뷰 · ${STATUS[item.status]}`, `최근 저장: ${fullDate(item.updatedAt)}`, item.submittedAt ? `최종 제출: ${fullDate(item.submittedAt)}` : '', '', ...questionList(item).flatMap((q, n) => [`Q${n + 1}. ${q.text}`, item.answers[q.id] || '(답변 없음)', '']), `첨부 사진: ${item.photos.length}장`, ...item.photos.map(p => p.name)].join('\n'); const blob = new Blob(['\ufeff', text], { type: 'text/plain;charset=utf-8' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `${item.authorName}_작가인터뷰.txt`.replace(/[/\\:*?"<>|]/g,'_'); a.click(); setTimeout(() => URL.revokeObjectURL(url), 1500); }
   return <Modal title={`${item.authorName} 작가님 인터뷰`} description={`《${item.bookTitle}》`} wide onClose={onClose} busy={busy} footer={<><div className="detail-foot-left">{item.archived ? <button className="btn btn-small" onClick={() => setConfirm('restore')} disabled={busy}><ArchiveRestore size={16}/>복원</button> : <button className="btn btn-small btn-plain" onClick={() => setConfirm('archive')} disabled={busy}><Archive size={16}/>보관</button>}</div>{item.status === 'submitted' && !item.archived && <button className="btn btn-small" onClick={() => setConfirm('reopen')} disabled={busy}><RotateCcw size={16}/>수정 허용</button>}<button className="btn btn-dark btn-small" onClick={onClose} disabled={busy}>닫기</button></>}><div className="detail-meta"><div><TypeBadge type={item.type}/><Status interview={item}/></div><span>{item.submittedAt ? `제출 ${fullDate(item.submittedAt)}` : `최근 저장 ${fullDate(item.updatedAt)}`}</span></div><div className="detail-actions">{!item.archived && <><button className="btn btn-small" onClick={onCopy}><Copy size={16}/>링크 복사</button><a className="btn btn-small" href={shareUrl(item)} target="_blank" rel="noreferrer"><ExternalLink size={16}/>작가 페이지</a></>}<button className="btn btn-small" onClick={download}><Download size={16}/>답변 다운로드</button></div>{error && <div className="error-box" role="alert"><AlertCircle size={17}/>{error}</div>}{confirm && <div className="confirm-panel"><h3>{confirm === 'reopen' ? '작가가 다시 수정할 수 있도록 열까요?' : confirm === 'archive' ? '이 인터뷰를 보관할까요?' : '이 인터뷰를 복원할까요?'}</h3><p>{confirm === 'reopen' ? '기존 답변과 사진을 유지한 채 작성 중 상태로 변경됩니다. 작가님은 같은 링크에서 수정 후 다시 제출할 수 있습니다.' : confirm === 'archive' ? '기존 답변과 사진은 보관되며 작가 전용 링크는 비활성화됩니다. 보관함에서 다시 복원할 수 있습니다.' : '작가 전용 링크가 다시 활성화되고 인터뷰 관리 목록으로 돌아갑니다.'}</p><div><button className="btn btn-small" onClick={() => setConfirm(null)} disabled={busy}>취소</button><button className="btn btn-primary btn-small" onClick={() => void action(confirm)} disabled={busy}>{busy && <LoaderCircle size={15} className="spin"/>}{confirm === 'reopen' ? '수정 허용' : confirm === 'archive' ? '보관하기' : '복원하기'}</button></div></div>}<div className="detail-tabs"><button className={tab === 'answers' ? 'active' : ''} onClick={() => setTab('answers')} aria-pressed={tab === 'answers'}><MessageSquareText size={17}/>질문과 답변 <span>{answered(item)} / {questionList(item).length}</span></button><button className={tab === 'photos' ? 'active' : ''} onClick={() => setTab('photos')} aria-pressed={tab === 'photos'}><ImageIcon size={17}/>작가 사진 <span>{item.photos.length}</span></button></div>{loading ? <div className="loading-inline"><LoaderCircle className="spin" size={20}/>인터뷰를 불러오는 중입니다.</div> : tab === 'answers' ? <div className="detail-answers">{questionList(item).map((q, index) => <section key={q.id}><h3><span>Q{index + 1}.</span>{q.text}</h3><p className={item.answers[q.id]?.trim() ? '' : 'unanswered'}>{item.answers[q.id]?.trim() || '아직 작성한 답변이 없습니다.'}</p></section>)}</div> : <div className="detail-photos">{item.photos.length ? item.photos.map(p => <figure key={p.id}><a href={p.url} target="_blank" rel="noreferrer" aria-label={`${p.name} 크게 보기`}><img src={p.url} alt={`${item.authorName} 작가 사진`} loading="lazy"/></a><figcaption><span title={p.name}>{p.name}</span><button type="button" className="icon-btn" disabled={Boolean(downloading)} onClick={() => { void downloadPhoto(p); }} aria-label={`${p.name} 다운로드`}>{downloading === p.id ? <LoaderCircle size={17} className="spin"/> : <Download size={17}/>}</button></figcaption></figure>) : <div className="photos-empty"><ImageIcon size={29}/><p>아직 첨부한 사진이 없습니다.</p></div>}</div>}</Modal>;
+}
+
+type MailStatus = { configured: boolean; healthy: boolean; lastPollAt: string | null; lastSentAt: string | null; pending: number; sent: number };
+async function mailRequest<T>(action: 'status' | 'setup'): Promise<T> {
+  const client = getSupabase();
+  const { data, error } = await client!.auth.getSession();
+  if (error || !data.session) throw new Error('관리자 로그인이 필요합니다.');
+  const response = await fetch(supabaseUrl + '/functions/v1/author-interview-mailer/' + action, {
+    method: 'POST', headers: { Authorization: 'Bearer ' + data.session.access_token, 'Content-Type': 'application/json' },
+    body: '{}', cache: 'no-store', credentials: 'omit'
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result) throw new Error(result?.error || '메일 서버에 연결할 수 없습니다.');
+  return result as T;
+}
+function MailSetupModal({ onClose }: { onClose: () => void }) {
+  const [status, setStatus] = useState<MailStatus | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [code, setCode] = useState('');
+  const [copied, setCopied] = useState(false);
+  const refresh = useCallback(async () => {
+    setBusy(true); setError('');
+    try { setStatus(await mailRequest<MailStatus>('status')); }
+    catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
+  }, []);
+  useEffect(() => { void refresh(); }, [refresh]);
+  async function generate() {
+    if (!status) return;
+    if (status.configured && !window.confirm('새 연동 코드를 발급하면 이전 코드가 즉시 비활성화됩니다. 계속할까요?')) return;
+    setBusy(true); setError(''); setCopied(false); setCode('');
+    try {
+      const result = await mailRequest<{ token: string; endpoint: string }>('setup');
+      if (!/^[a-f0-9]{64}$/.test(result.token) || result.endpoint !== supabaseUrl + '/functions/v1/author-interview-mailer') throw new Error('연동 코드 응답 오류');
+      setCode(mailScript.replace('"__AF_ENDPOINT__"', JSON.stringify(result.endpoint)).replace('"__AF_WORKER_KEY__"', JSON.stringify(result.token)));
+      setStatus(s => s && ({...s, configured:true, healthy:false, lastPollAt:null, lastSentAt:null}));
+    } catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
+  }
+  async function copyCode() {
+    try { await copyText(code); setCopied(true); }
+    catch { setError('코드를 직접 선택하여 복사해주세요.'); }
+  }
+  return <Modal title="메일 알림 설정" description="Google Apps Script를 이용한 독립적인 자동 발송" onClose={onClose} wide busy={busy} footer={<button className="btn btn-dark" onClick={onClose} disabled={busy}>닫기</button>}>
+    <div className="info-box">수신: affinityuniverse@gmail.com<br/>발신: veldy.official@gmail.com<br/>최종 제출 확인: 5분 간격 · 별도 발송 서비스 미사용</div>
+    {error && <div role="alert" className="error-box">{error}</div>}
+    <div className="mail-status"><strong>{status ? status.healthy ? '자동 확인 연결 정상' : status.configured ? 'Google Apps Script 실행 확인 필요' : 'Google Apps Script 미연결' : '연결 상태 확인 중'}</strong>
+      {status && <p>발송 대기 {status.pending}건 · 발송 완료 {status.sent}건<br/>최근 자동 확인: {fullDate(status.lastPollAt)}<br/>최근 자동 발송: {fullDate(status.lastSentAt)}</p>}
+      <button className="btn btn-small" onClick={() => void refresh()} disabled={busy}><RefreshCw size={15} className={busy?'spin':''}/>상태 새로고침</button>
+    </div>
+    <div className="field"><h3>최초 연결 (1회)</h3><p>발신 Gmail 계정으로 아래 Google Apps Script를 설치하면 관리자 페이지를 닫아도 작동합니다. 보낸 메일의 고유 식별자를 확인하여 중복 발송을 방지합니다.</p>
+      <button className="btn btn-primary" disabled={busy || !status} onClick={() => void generate()}>{status?.configured ? '새 연동 코드 발급' : '연동 코드 발급'}</button>
+    </div>
+    {code && <div className="field">
+      <p className="hint">이 코드는 전용 연동 키를 포함합니다. 공개 저장소나 공유 문서에 올리지 말고 본인의 비공개 Google Apps Script 프로젝트에만 붙여넣으세요.</p>
+      <button className="btn btn-primary" onClick={() => void copyCode()}><Copy size={16}/>{copied?'코드 복사 완료':'설치 코드 복사'}</button>
+      <textarea className="mail-setup-code" aria-label="비공개 Apps Script 설치 코드" readOnly value={code} onFocus={e => e.target.select()}/>
+      <a className="btn btn-soft" target="_blank" rel="noreferrer" href="https://script.google.com/home/projects/create"><ExternalLink size={16}/>Google Apps Script 열기</a>
+      <ol className="mail-setup-steps"><li>veldy.official@gmail.com 계정으로 로그인합니다.</li><li>기존 Code.gs 내용을 지우고 복사한 코드를 붙여넣은 후 저장합니다.</li><li>상단 함수 선택에서 afInstall을 선택하고 실행합니다. Gmail 발송 및 중복 확인 권한을 승인합니다.</li><li>테스트 메일을 확인한 후 이 화면의 상태 새로고침을 누릅니다.</li></ol>
+    </div>}
+  </Modal>;
 }

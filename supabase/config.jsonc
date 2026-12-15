@@ -4,6 +4,9 @@
   "functions": {
     "author-interview": {
       "verify_jwt": false
+    },
+    "author-interview-mailer": {
+      "verify_jwt": false
     }
   }
 }
