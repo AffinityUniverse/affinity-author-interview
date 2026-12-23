@@ -1,5 +1,6 @@
 .w-page { min-height: 100vh; background: var(--bg, #f5f7fa); color: var(--text, #171c26); padding-bottom: 112px; }
 .w-shell { width: min(1320px, calc(100% - 96px)); margin: 32px auto 0; }
+.w-page .brand-header { padding-inline: max(48px, calc((100% - 1320px) / 2)); }
 .w-panel { background: #fff; border: 1px solid var(--line, #e5e6ef); border-radius: 22px; padding: 32px; }
 .w-page button, .w-page input, .w-page textarea { font: inherit; }
 .w-page button { cursor: pointer; }
@@ -133,6 +134,7 @@
 @keyframes w-spin { to { transform: rotate(360deg); } }
 @media (max-width: 1000px) {
   .w-shell, .w-savebar-inner { width: calc(100% - 48px); }
+  .w-page .brand-header { padding-inline: 24px; }
   .w-progress-label { min-width: 220px; }
   .w-upload-zone { flex-wrap: wrap; gap: 15px; }
   .w-upload-button { margin-left: 0; }
@@ -140,6 +142,7 @@
 @media (max-width: 640px) {
   .w-page { padding-bottom: 144px; }
   .w-shell { width: calc(100% - 28px); margin-top: 16px; }
+  .w-page .brand-header { padding-inline: 14px; }
   .w-panel { padding: 19px; border-radius: 18px; }
   .w-authorbar { padding: 15px 16px; flex-wrap: wrap; gap: 12px; border-radius: 12px; }
   .w-authorbar > div { display: block; }
